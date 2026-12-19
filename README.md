@@ -6,7 +6,7 @@ Research experiment using Qwen3.5-4B and Goaly Looper to identify student miscon
 
 The initial LoRA rank-16 run completed six optimizer steps. The recorded training loss went from 3.312910 to 1.074668 and the gradient norm from 8.922682 to 4.319181. The project owner independently verified checkpoint dsa-tutor-v1 as ready_to_use at step 6. Two initial baseline responses exist locally. Subsequent baseline and fine-tuned sampler creation timed out after 900 seconds. No paired evaluation results are available.
 
-The expanded dataset contains 347 examples (285 train, 29 validation, 33 test). The earlier dry run planned 144 steps and 217,234 input tokens. The new training experiment will use dsa-tutor-v2.
+The expanded dataset contains 347 examples (285 train, 29 validation, 33 test). A repeated offline dry run on the local prepared split planned 144 steps and 217,234 input tokens. The new training experiment will use dsa-tutor-v2.
 
 ![Observed training loss](docs/graphs/loss.svg)
 ![Observed gradient norm](docs/graphs/grad_norm.svg)
@@ -38,7 +38,7 @@ Review the upstream dataset terms before using or redistributing its content. Do
 ```sh
 python -m src.prepare_hf
 python -m src.experiment train --config configs/hf_experiment.json --data-dir data/prepared_hf --output results/train-v2.jsonl
-python -m src.experiment baseline --config configs/hf_experiment.json --data-dir data/prepared_hf --output results/v2/baseline.jsonl
+python -m src.experiment baseline --config configs/hf_experiment.json --data-dir data/prepared_hf --split validation --output results/v2/validation/baseline.jsonl
 python -m src.plot_results --training results/train.jsonl
 ```
 
@@ -50,23 +50,39 @@ Run these commands only once GPU availability and spend are approved. Use valida
 
 ```sh
 python -m src.experiment train --config configs/hf_experiment.json --data-dir data/prepared_hf --checkpoint dsa-tutor-v2 --output results/train-v2.jsonl --execute
-python -m src.experiment baseline --config configs/hf_experiment.json --data-dir data/prepared_hf --output results/v2/baseline.jsonl --execute
-python -m src.experiment finetuned --config configs/hf_experiment.json --data-dir data/prepared_hf --checkpoint dsa-tutor-v2 --output results/v2/finetuned.jsonl --execute
+python -m src.experiment baseline --config configs/hf_experiment.json --data-dir data/prepared_hf --split validation --output results/v2/validation/baseline.jsonl --execute
+python -m src.experiment finetuned --config configs/hf_experiment.json --data-dir data/prepared_hf --split validation --checkpoint dsa-tutor-v2 --output results/v2/validation/finetuned.jsonl --execute
 ```
 
 Creation waits up to 900 seconds per attempt, twice by default, with the same creation key within one session. Adjust --gpu-timeout, --creation-attempts and --retry-delay if needed. A timeout may leave accepted work alive. Session closure schedules asynchronous retirement; check the portal before starting a new session after a failure. Never reuse an existing checkpoint name. Resume sampling with the exact same arguments and output path. Legacy outputs without a manifest require a fresh path. Training interruption requires a fresh experiment name/output; training resume is not implemented.
 
-## Evaluation
+## Validation and held-out test evaluation
+
+First grade the validation outputs and finalize the configuration and checkpoint selection.
 
 ```sh
-python -m src.evaluate blind --results results/v2
+python -m src.evaluate blind --results results/v2/validation --data-dir data/prepared_hf --split validation
+# Grade both responses in the validation scores.csv.
+python -m src.evaluate score --results results/v2/validation --data-dir data/prepared_hf --split validation
+```
+
+After freezing the experiment, and only with GPU spend approval, generate final test responses in a separate directory.
+
+```sh
+python -m src.experiment baseline --config configs/hf_experiment.json --data-dir data/prepared_hf --split test --output results/v2/test/baseline.jsonl --execute
+python -m src.experiment finetuned --config configs/hf_experiment.json --data-dir data/prepared_hf --split test --checkpoint dsa-tutor-v2 --output results/v2/test/finetuned.jsonl --execute
+```
+
+
+```sh
+python -m src.evaluate blind --results results/v2/test --data-dir data/prepared_hf --split test
 # Grade both responses using scores.csv without opening blind_key.json.
-python -m src.evaluate score --results results/v2
-python -m src.plot_results --training results/train-v2.jsonl --comparison results/v2/comparison.json
+python -m src.evaluate score --results results/v2/test --data-dir data/prepared_hf --split test
+python -m src.plot_results --training results/train-v2.jsonl --comparison results/v2/test/comparison.json
 ```
 
 Grade each criterion 0 (fail), 1 (partial), or 2 (strong). Correctness and misconception identification each carry 30%, useful hint and avoiding solution leakage each carry 20%. Scores are scaled to 0-100; positive paired differences favor fine-tuning. Truncation means the SDK reported length termination. Preserve the blind materials after grading.
 
-The exact leakage audit cannot rule out semantic duplicates or pretraining contamination. Six training steps and a synthetic search/planning dataset do not establish tutoring improvement or broad DSA coverage.
+The [pinned dataset card](https://huggingface.co/datasets/NextGenInstitute/socraticDataset1680/blob/f5a0f024d3edc586b214914f2404c0bfe8ed9a70/README.md) describes curated English-language AI education preference pairs and lists Apache-2.0. It does not establish whether the examples came from real learners, how they were generated or reviewed, or the provenance of every code snippet. This implementation uses only preferred responses for supervised fine-tuning. The selected 347 examples concern AI search and planning (including graph search, A* and minimax). The other four AI curriculum domains are excluded. Coverage of arrays, hashing, sorting, trees, linked lists, dynamic programming and general interview DSA is not established. The exact leakage audit cannot rule out semantic duplicates or pretraining contamination. Six training steps cannot establish tutoring improvement.
 
 See [technical report](docs/technical-report.md) and [official SDK release](https://pypi.org/project/goaly-looper/0.1.0b9/).

@@ -1,7 +1,7 @@
 """Paid work requires an explicit --execute flag and valid project/model settings."""
 import argparse, asyncio, json, os, random, math, logging, hashlib
 from pathlib import Path
-from src.prepare_dataset import read_jsonl, write_jsonl
+from src.prepare_dataset import audit_splits, read_jsonl, write_jsonl
 from src.reliability import create_ready, resume_outputs, validate_outputs
 
 def encode_chat(tokenizer, messages):
@@ -59,6 +59,8 @@ async def run(args, cfg):
         raise ValueError("Set LOOPER_PROJECT and LOOPER_API_KEY locally.")
     tokenizer=AutoTokenizer.from_pretrained(model, trust_remote_code=False)
     rows=read_jsonl(args.data_dir/("train.jsonl" if args.mode=="train" else f"{args.split}.jsonl"))
+    if all((args.data_dir / f"{split}.jsonl").exists() for split in ("train", "validation", "test")):
+        audit_splits({split: read_jsonl(args.data_dir / f"{split}.jsonl") for split in ("train", "validation", "test")})
     if not rows:
         raise ValueError("Empty dataset")
     if args.mode=="train":
@@ -93,7 +95,7 @@ async def run(args, cfg):
         outputs = resume_outputs(args.output, rows, cfg["max_new_tokens"])
         manifest = args.output.with_suffix(".manifest.json")
         identity = hashlib.sha256(json.dumps({"model": model, "mode": args.mode,
-            "project": os.environ["LOOPER_PROJECT"], "checkpoint": args.checkpoint, "config": cfg, "rows": rows, "prompts": prompts}, sort_keys=True).encode()).hexdigest()
+            "project": os.environ["LOOPER_PROJECT"], "checkpoint": args.checkpoint, "split": args.split, "config": cfg, "rows": rows, "prompts": prompts}, sort_keys=True).encode()).hexdigest()
         if manifest.exists():
             if manifest.read_text() != identity:
                 raise ValueError("Inference manifest mismatch")
@@ -129,7 +131,7 @@ async def run(args, cfg):
                 write_jsonl(args.output,results)
                 print(record,flush=True)
             cp=await (await trainer.save_weights(args.checkpoint)).result()
-            print("Checkpoint uploaded locally; waiting for readiness:", cp.id, flush=True)
+            print("Checkpoint save accepted; waiting for readiness:", cp.id, flush=True)
             await svc.wait_checkpoint(cp.id, timeout_s=args.gpu_timeout)
             print("Ready checkpoint:",args.checkpoint,cp.id)
         else:

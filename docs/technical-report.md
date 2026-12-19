@@ -19,7 +19,7 @@ The existing training log records six optimizer steps:
 | 5 | 1.717072 | 4.644073 | 350 |
 | 6 | 1.074668 | 4.319181 | 263 |
 
-The checkpoint dsa-tutor-v1 was independently verified by the project owner as ready_to_use at step 6, rank 16. Two initial baseline outputs exist locally. The previously reported expanded dry run planned 144 steps and 217,234 input tokens. No expanded training or paired model evaluation has occurred. Loss reduction is evidence of optimization on the training examples; generalization remains unmeasured.
+The checkpoint dsa-tutor-v1 was independently verified by the project owner as ready_to_use at step 6, rank 16. Two initial baseline outputs exist locally. A repeated offline expanded dry run reproduced 144 planned steps and 217,234 input tokens. These figures describe the plan; no expanded optimizer steps were executed. No expanded training or paired model evaluation has occurred. Loss reduction is evidence of optimization on the training examples; generalization remains unmeasured.
 
 ## GPU allocation issue
 
@@ -35,7 +35,7 @@ Both baseline and fine-tuned sampler creation failed to become ready within 900 
 
 ## Limitations and next experiment
 
-The dataset is synthetic and limited in topic coverage. Normalized exact overlap checks do not exclude semantic overlap. The tiny pilot cannot establish tutor quality. Human paired blind scoring will assess correctness, misconception identification, hint quality and solution leakage; response length and truncation will be reported. Use validation for adjustments, then assess the untouched test split with identical prompts and generation settings. A fresh checkpoint dsa-tutor-v2 is planned after spend approval.
+The pinned dataset card describes curated AI teaching preference pairs and labels the dataset Apache-2.0. It does not document the origin of every example, whether real learners supplied questions, the generation procedure, or independent annotation and quality checks. Synthetic origin cannot be established from the card alone. The full cached dataset contains 1,680 rows across five AI subject areas. Only the 347 Classical Search & Planning rows are used; the excluded domains are machine learning, reinforcement learning, probabilistic reasoning and logic, and deep learning. Search/planning exercises cover graph search, heuristics and adversarial search, with no established representative coverage of general DSA such as arrays, sorting, hashing, linked lists or dynamic programming. Only preferred responses are used, so the preference labels do not provide independent ground truth for learner outcomes or justify DPO claims. The pinned source reproduced all three local split files exactly. [Dataset card](https://huggingface.co/datasets/NextGenInstitute/socraticDataset1680/blob/f5a0f024d3edc586b214914f2404c0bfe8ed9a70/README.md). Normalized exact overlap checks do not exclude semantic overlap. The tiny pilot cannot establish tutor quality. Human paired blind scoring will assess correctness, misconception identification, hint quality and solution leakage; response length and truncation will be reported. Use validation for adjustments, then assess the untouched test split with identical prompts and generation settings. A fresh checkpoint dsa-tutor-v2 is planned after spend approval.
 
 SDK reference: https://pypi.org/project/goaly-looper/0.1.0b9/
 

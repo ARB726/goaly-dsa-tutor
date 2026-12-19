@@ -31,3 +31,21 @@ class EvaluationTests(unittest.TestCase):
         row = {"id":"1","prompt":[],"response":"hint","reference":"a"}
         with self.assertRaises(ValueError):
             blind_pairs([row],[dict(row,reference="b")])
+    def test_cli_rejects_matching_partial_results(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from src.evaluate import main
+        from src.prepare_dataset import write_jsonl
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)
+            rows = [{"id":str(i),"group":str(i),"messages":[{"content":"q"},{"content":"r"}]} for i in range(2)]
+            write_jsonl(path/"validation.jsonl",rows)
+            result = {"id":"0","group":"0","prompt":rows[0]["messages"][:-1],"reference":"r",
+                      "response":"hint","generated_tokens":2,"finish_reason":"stop"}
+            for name in ("baseline","finetuned"):
+                write_jsonl(path/f"{name}.jsonl",[result])
+            with patch("sys.argv",["evaluate","blind","--results",d,"--data-dir",d,"--split","validation"]):
+                with self.assertRaisesRegex(ValueError,"Incomplete evaluation split"):
+                    main()
+            self.assertFalse((path/"blind_pairs.jsonl").exists())
