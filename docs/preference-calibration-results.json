@@ -1,0 +1,43 @@
+{
+  "experiment": "dataset_preference_calibration",
+  "n": 15,
+  "agreement_rate": 0.9333333333333333,
+  "chosen_wins": 14,
+  "ties": 1,
+  "rejected_wins": 0,
+  "decisive_agreement_rate": 1.0,
+  "per_criterion": {
+    "chosen": {
+      "correctness": 83.33333333333333,
+      "misconception": 73.33333333333333,
+      "hint": 83.33333333333333,
+      "no_leakage": 100
+    },
+    "rejected": {
+      "correctness": 60,
+      "misconception": 60,
+      "hint": 0,
+      "no_leakage": 0
+    }
+  },
+  "per_criterion_delta_points": {
+    "correctness": 23.33333333333333,
+    "misconception": 13.333333333333329,
+    "hint": 83.33333333333333,
+    "no_leakage": 100
+  },
+  "weighted_scores": {
+    "chosen": 83.66666666666667,
+    "rejected": 36.0
+  },
+  "weighted_delta_points": 47.666666666666664,
+  "provenance": {
+    "dataset": "NextGenInstitute/socraticDataset1680",
+    "revision": "f5a0f024d3edc586b214914f2404c0bfe8ed9a70",
+    "split": "validation",
+    "seed": 42,
+    "grader": "single AI-assisted blind grader (project owner reported)",
+    "grades_sha256": "3e1a76fdd3c73385dbeb318d48661e7a38a773f2e99d046d01f00ed8e1232d2d",
+    "manifest_sha256": "44ce9081bbbf35140817f60495643db45ffe6331ced628f91a52680e739b1cb5"
+  }
+}
