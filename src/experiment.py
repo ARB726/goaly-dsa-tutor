@@ -4,13 +4,32 @@ from pathlib import Path
 from src.prepare_dataset import read_jsonl, write_jsonl
 
 def encode_chat(tokenizer, messages):
-    prompt = tokenizer.apply_chat_template(messages[:-1], tokenize=True, return_dict=False, add_generation_prompt=True)
-    full = tokenizer.apply_chat_template(messages, tokenize=True, return_dict=False, add_generation_prompt=False)
-    if not isinstance(prompt,list) or not isinstance(full,list):
-        raise ValueError("Expected token lists; check tokenizer version")
-    if not prompt or full[:len(prompt)] != prompt or len(full)<=len(prompt):
-        raise ValueError("Chat template is not prefix-aligned; inspect assistant boundary before training")
-    return full, [0]*len(prompt)+[1]*(len(full)-len(prompt))
+    prompt = tokenizer.apply_chat_template(
+        messages[:-1],
+        tokenize=True,
+        return_dict=False,
+        add_generation_prompt=True,
+        enable_thinking=False
+    )
+
+    full = tokenizer.apply_chat_template(
+        messages,
+        tokenize=True,
+        return_dict=False,
+        add_generation_prompt=False,
+        enable_thinking=False
+    )
+
+    if not isinstance(prompt, list) or not isinstance(full, list):
+        raise ValueError("Expected token lists")
+
+    if not prompt or full[:len(prompt)] != prompt or len(full) <= len(prompt):
+        raise ValueError("Chat template is not prefix-aligned")
+
+    weights = [0] * len(prompt) + [1] * (len(full) - len(prompt))
+
+    return full, weights
+
 
 def chunks(rows, batch_size, token_budget):
     batch, count = [], 0
@@ -59,7 +78,7 @@ async def run(args, cfg):
     else:
         prompts=[]
         for r in rows:
-            prompt=tokenizer.apply_chat_template(r["messages"][:-1],tokenize=True,return_dict=False,add_generation_prompt=True)
+            prompt=tokenizer.apply_chat_template(r["messages"][:-1],tokenize=True,return_dict=False,add_generation_prompt=True,enable_thinking=False)
             if not isinstance(prompt,list) or not prompt or len(prompt)+cfg["max_new_tokens"]>cfg["max_seq_len"]:
                 raise ValueError(f"Invalid evaluation prompt length: {r['id']}")
             prompts.append((r,prompt))
