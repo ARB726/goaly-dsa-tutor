@@ -6,20 +6,21 @@ from src.prepare_dataset import SYSTEM, clean_rows, split_rows, write_jsonl, aud
 DATASET = "NextGenInstitute/socraticDataset1680"
 REVISION = "f5a0f024d3edc586b214914f2404c0bfe8ed9a70"
 
+def source_conversation(row):
+    return {
+        "group": row["concept"].casefold().strip(),
+        "messages": [
+            {"role": "system", "content": SYSTEM},
+            {"role": "user", "content": "Student code:\n" + row["student_code"]
+             + "\n\nStudent question:\n" + row["student_query"]},
+            {"role": "assistant", "content": row["chosen"]},
+        ],
+    }
+
+
 def prepare(dataset):
-    rows = []
-    for row in dataset:
-        if row["topic"] != "Classical Search & Planning":
-            continue
-        rows.append({
-            "group": row["concept"].casefold().strip(),
-            "messages": [
-                {"role": "system", "content": SYSTEM},
-                {"role": "user", "content": "Student code:\n" + row["student_code"]
-                 + "\n\nStudent question:\n" + row["student_query"]},
-                {"role": "assistant", "content": row["chosen"]},
-            ],
-        })
+    rows = [source_conversation(row) for row in dataset
+            if row["topic"] == "Classical Search & Planning"]
     splits = split_rows(clean_rows(rows), seed=42)
     audit_splits(splits)
     return splits
