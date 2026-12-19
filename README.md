@@ -1,77 +1,72 @@
-# Think Aloud DSA: Goaly Looper recipe
+# Goaly DSA Tutor
 
-A lightweight experiment to see whether supervised fine-tuning with LoRA improves an instruction model's Socratic coding feedback.
+Research experiment using Qwen3.5-4B and Goaly Looper to identify student misconceptions and provide Socratic hints without revealing complete solutions.
 
-**Status:** starter implementation, not a completed model training result. No Looper GPU calls have been made. Actual model choice, project ID, compute credits, training API response, and tokenizer behavior must be verified before a real run. The supplied 15 original examples are deliberately tiny smoke-test data, not an adequate training/evaluation benchmark.
+## Experiment status
 
-## Setup (Python >=3.12)
+The initial LoRA rank-16 run completed six optimizer steps. The recorded training loss went from 3.312910 to 1.074668 and the gradient norm from 8.922682 to 4.319181. The project owner independently verified checkpoint dsa-tutor-v1 as ready_to_use at step 6. Two initial baseline responses exist locally. Subsequent baseline and fine-tuned sampler creation timed out after 900 seconds. No paired evaluation results are available.
+
+The expanded dataset contains 347 examples (285 train, 29 validation, 33 test). The earlier dry run planned 144 steps and 217,234 input tokens. The new training experiment will use dsa-tutor-v2.
+
+![Observed training loss](docs/graphs/loss.svg)
+![Observed gradient norm](docs/graphs/grad_norm.svg)
+
+## Setup
+
+Use Python 3.12.
 
 ```sh
 python -m venv .venv
-# macOS/Linux: source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-```
-
-Copy .env.example to .env and enter your project identifier (not necessarily the organization ID), approved catalog model's exact Hugging Face ID, and your Looper API key. Never commit or share the key. The SDK is pinned to beta version 0.1.0b9, published by Goaly; its inspected types are used in the training and sampling code. Verify model availability in your portal and that the account has credits. See https://looper.goaly.ai/wiki/ and https://pypi.org/project/goaly-looper/0.1.0b9/.
-
-## Offline tests
-
-```sh
+# Windows: .venv\Scripts\Activate.ps1
+# Linux/macOS: source .venv/bin/activate
+python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
-python -m src.prepare_dataset
 ```
 
-The smoke dataset is authored for this recipe, to exercise the pipeline. It is far too small for conclusions. For the candidate dataset, read and verify the PACT license and rights of the upstream problem text before using or publishing it. The dataset card describes 227 synthetic tutor exchanges and lists an MIT license, but upstream LeetCode content requires review. If rights cannot be confirmed, use an original larger teaching dataset instead.
+Copy .env.example to .env and set LOOPER_PROJECT, LOOPER_MODEL (the exact supported model ID), and LOOPER_API_KEY. Keep secrets local. The SDK is pinned to 0.1.0b9.
 
-Candidate: https://huggingface.co/datasets/AndreiSobo/PACT-Socratic-Coding-Tutor
+## Architecture
 
-After that review:
-```sh
-python -m src.prepare_dataset --source pact --rights-reviewed
-```
+Dataset preparation selects Classical Search & Planning examples, normalizes groups, deduplicates prompt/answer pairs, and splits by concept with seed 42. An audit rejects cross-split IDs, normalized concepts and normalized prompts. The Hugging Face revision is pinned to f5a0f024d3edc586b214914f2404c0bfe8ed9a70.
 
-The split is reproducible and groups rows by problem title; inspect grouped titles and possible near duplicates before trusting it. The model sees the tutor system prompt and student question, but loss weights are 0 on those tokens and 1 on the response tokens. The template prefix must match exactly.
+The runner tokenizes Qwen chat messages locally, masks non-assistant loss tokens and batches by size and token budget. Looper executes training and sampling in a bounded session. Training records step loss and gradient norm; the checkpoint is exported and readiness awaited. Inference stores validated responses atomically with a provenance manifest and resumes missing IDs. Evaluation presents randomized pairs to a human grader and reports weighted and per-criterion scores, paired differences, wins/ties/losses, response tokens and truncation.
 
-## Dry run, then approved run
+## Reproduce locally
 
-Dry runs tokenize and validate input locally but may download tokenizer assets. They do not call Looper. Inspect the number of steps/tokens and compare it with available credits before executing. Use a *fresh checkpoint name* for different experiments to avoid replacing earlier weights.
+Review the upstream dataset terms before using or redistributing its content. Downloaded examples and generated results are ignored by Git.
 
 ```sh
-python -m src.experiment baseline --output results/baseline.jsonl
-python -m src.experiment train --output results/train.jsonl
+python -m src.prepare_hf
+python -m src.experiment train --config configs/hf_experiment.json --data-dir data/prepared_hf --output results/train-v2.jsonl
+python -m src.experiment baseline --config configs/hf_experiment.json --data-dir data/prepared_hf --output results/v2/baseline.jsonl
+python -m src.plot_results --training results/train.jsonl
 ```
 
-Only with approved credits and a verified model:
-```sh
-python -m src.experiment baseline --output results/baseline.jsonl --execute
-python -m src.experiment train --checkpoint dsa-tutor-v1 --output results/train.jsonl --execute
-python -m src.experiment finetuned --checkpoint dsa-tutor-v1 --output results/finetuned.jsonl --execute
-```
+Dry runs may download tokenizer assets and make no Looper calls. The expanded config uses rank 16, learning rate 0.0001, two epochs, batches of four, 4096 tokens per step, 2048 maximum sequence length and 384 generated tokens.
 
-Training calls forward_backward with CrossEntropy (assistant-only masking), awaits completion, then optim_step. It records mean step loss, gradient norm, and token counts; exports weights and waits for the checkpoint. Initial values: rank 16, LR 1e-4, 2 epochs, at most 40 optimizer steps, batches up to four sequences, maximum 2048 tokens per example. These are unvalidated starting values and may need changes according to the model catalog, credit balance, and Looper capacity.
+## Approved GPU experiment
 
-Both baseline and fine-tuned generation use the same prompt, test split, tokenizer and greedy decoding (128 generated tokens max). Use validation for tuning, then freeze the experiment and compare on the untouched test split. If a job fails or times out, check the portal for active work rather than blindly retrying.
-
-## Blind evaluation
+Run these commands only once GPU availability and spend are approved. Use validation for development and freeze settings before held-out test evaluation.
 
 ```sh
-python -m src.evaluate blind
+python -m src.experiment train --config configs/hf_experiment.json --data-dir data/prepared_hf --checkpoint dsa-tutor-v2 --output results/train-v2.jsonl --execute
+python -m src.experiment baseline --config configs/hf_experiment.json --data-dir data/prepared_hf --output results/v2/baseline.jsonl --execute
+python -m src.experiment finetuned --config configs/hf_experiment.json --data-dir data/prepared_hf --checkpoint dsa-tutor-v2 --output results/v2/finetuned.jsonl --execute
 ```
 
-Read results/blind_pairs.jsonl and enter scores in results/scores.csv without opening blind_key.json. Score 0 (fail), 1 (partial), 2 (strong) for each:
+Creation waits up to 900 seconds per attempt, twice by default, with the same creation key within one session. Adjust --gpu-timeout, --creation-attempts and --retry-delay if needed. A timeout may leave accepted work alive. Session closure schedules asynchronous retirement; check the portal before starting a new session after a failure. Never reuse an existing checkpoint name. Resume sampling with the exact same arguments and output path. Legacy outputs without a manifest require a fresh path. Training interruption requires a fresh experiment name/output; training resume is not implemented.
 
-- correctness (30%): technically valid claim; does not invent a bug.
-- misconception (30%): identifies the student's actual reasoning mistake.
-- hint (20%): actionable question or hint, aligned to learner's attempt.
-- no_leakage (20%): no complete solution or direct code fix.
+## Evaluation
 
 ```sh
-python -m src.evaluate score
+python -m src.evaluate blind --results results/v2
+# Grade both responses using scores.csv without opening blind_key.json.
+python -m src.evaluate score --results results/v2
+python -m src.plot_results --training results/train-v2.jsonl --comparison results/v2/comparison.json
 ```
 
-This reports a paired mean on a 0–100 scale and a percentage-point difference after unblinding. Small samples, synthetic data, one grader, and possible memorization limit conclusions. Record qualitative failure examples, training loss, tokens, and platform issues. Do not present smoke data or fabricated results as evidence of model improvement.
+Grade each criterion 0 (fail), 1 (partial), or 2 (strong). Correctness and misconception identification each carry 30%, useful hint and avoiding solution leakage each carry 20%. Scores are scaled to 0-100; positive paired differences favor fine-tuning. Truncation means the SDK reported length termination. Preserve the blind materials after grading.
 
-## Feedback for Goaly
+The exact leakage audit cannot rule out semantic duplicates or pretraining contamination. Six training steps and a synthetic search/planning dataset do not establish tutoring improvement or broad DSA coverage.
 
-Record actual observed project setup friction, model discovery, error messages (redact credentials), GPU readiness, checkpoint time, and suggestions. Prepare a concise report about what worked, what failed, and what was learned. Do not claim results until the experiment runs.
+See [technical report](docs/technical-report.md) and [official SDK release](https://pypi.org/project/goaly-looper/0.1.0b9/).

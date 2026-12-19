@@ -22,7 +22,7 @@ def clean_rows(rows):
         user, answer = (messages[i]["content"].strip() for i in (1, 2))
         if not user or not answer:
             raise ValueError("Empty prompt or target")
-        group = row.get("group") or problem_group(user)
+        group = normalize(row.get("group") or problem_group(user))
         id_ = hashlib.sha256((normalize(user)+"\n"+normalize(answer)).encode()).hexdigest()[:16]
         if id_ not in seen:
             seen.add(id_)
@@ -38,9 +38,28 @@ def split_rows(rows, seed=42):
     assignments = {g: ("test" if i<n_eval else "validation" if i<2*n_eval else "train") for i,g in enumerate(groups)}
     return {s:[r for r in rows if assignments[r["group"]]==s] for s in ("train","validation","test")}
 
+def audit_splits(splits):
+    owners = {}
+    for split, rows in splits.items():
+        if not rows:
+            raise ValueError(f"Empty split: {split}")
+        identifiers = set()
+        for row in rows:
+            if row["id"] in identifiers:
+                raise ValueError("Duplicate ID within split")
+            identifiers.add(row["id"])
+            for kind, value in (("id", row["id"]), ("group", normalize(row["group"])),
+                                ("prompt", normalize(row["messages"][1]["content"]))):
+                previous = owners.setdefault((kind, value), split)
+                if previous != split:
+                    raise ValueError(f"Cross-split {kind} leakage: {previous}/{split}")
+
+
 def write_jsonl(path, rows):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("".join(json.dumps(r, ensure_ascii=False)+"\n" for r in rows), encoding="utf-8")
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text("".join(json.dumps(r, ensure_ascii=False)+"\n" for r in rows), encoding="utf-8")
+    temporary.replace(path)
 
 def read_jsonl(path):
     return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -59,6 +78,7 @@ def main():
     else:
         rows=read_jsonl("data/smoke.jsonl")
     splits=split_rows(clean_rows(rows))
+    audit_splits(splits)
     for name, data in splits.items():
         write_jsonl(args.out/f"{name}.jsonl", data)
         print(name, len(data), "examples;", len({r['group'] for r in data}), "groups")
