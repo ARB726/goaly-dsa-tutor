@@ -5,3 +5,4 @@ __pycache__/
 data/prepared/
 results/*
 !results/.gitkeep
+data/prepared_hf/
