@@ -35,7 +35,7 @@ See [validation criteria](docs/graphs/validation_criteria.svg), [aggregate numer
 
 ## Offline verification
 
-Use Python 3.12 and the pinned requirements. Credentials stay in the ignored `.env`; see `.env.example` for variable names.
+Use Python 3.12 and `requirements.txt` (the Looper SDK is pinned; other dependencies use version ranges). Credentials stay in the ignored `.env`; see `.env.example` for variable names.
 
 ```sh
 python -m venv .venv
@@ -61,7 +61,7 @@ python -m src.evaluate score --results results/hf_test --data-dir data/prepared_
 
 The dataset revision is `f5a0f024d3edc586b214914f2404c0bfe8ed9a70`. Concept-grouped splits use seed 42; normalized concept, prompt and ID overlaps are rejected. Preferred responses alone train assistant-only cross entropy. Rank 16 LoRA uses learning rate 0.0001, two epochs, batches of four, a 4096-token step budget and 2048 maximum sequence length. Inference uses temperature 0 and a 384-token cap. Each response receives 0/1/2 for correctness (30%), misconception identification (30%), hint quality (20%) and avoiding solution leakage (20%), scaled to 100.
 
-Historical sampler allocations timed out after 900 seconds. December 29, 2026 reruns produced baseline and fine-tuned smoke outputs, completed expanded training, and complete validation/test outputs. The underlying timeout cause remains **unconfirmed**. See the report for evidence and the exact reproduction commit and commands. Reproduction commands that use `--execute` are historical workflow documentation; finalization runs only offline checks.
+Historical sampler allocations timed out after 900 seconds. December 29, 2026 reruns produced baseline and fine-tuned smoke outputs, completed expanded training, and complete validation/test outputs. GPU availability, backend scheduling and worker provisioning are possible explanations, not established findings. The underlying timeout cause remains **unconfirmed**. See the report for evidence and the exact reproduction commit and commands. Reproduction commands that use `--execute` are historical workflow documentation; finalization runs only offline checks.
 
 Evaluation used **single AI-assisted grading**, with potential evaluator bias and no independent human evaluation. Samples are small; dataset provenance is uncertain; coverage is restricted to search/planning. Exact overlap checks cannot rule out semantic duplication or pretraining contamination. Validation was also used for preference calibration, so it is not an untouched independent assessment. There is no claim of statistical significance or measured learning outcomes. These descriptive rubric scores do not establish improved student learning or broad DSA competence.
 
