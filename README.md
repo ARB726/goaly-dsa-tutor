@@ -1,92 +1,68 @@
 # Goaly DSA Tutor
 
-Research experiment using Qwen3.5-4B and Goaly Looper to identify student misconceptions and provide Socratic hints without revealing complete solutions.
+Research on Socratic feedback using Qwen3.5-4B, Goaly Looper and supervised LoRA adaptation. The evaluated data covers Classical Search & Planning, a narrow subset of DSA-related topics.
 
-## Experiment status
+## Completed expanded experiment
 
-The initial LoRA rank-16 run completed six optimizer steps. The recorded training loss went from 3.312910 to 1.074668 and the gradient norm from 8.922682 to 4.319181. The project owner independently verified checkpoint dsa-tutor-v1 as ready_to_use at step 6. Two initial baseline responses exist locally. Subsequent baseline and fine-tuned sampler creation timed out after 900 seconds. No paired evaluation results are available.
+The completed local artifacts were independently recomputed using the existing 30/30/20/20 evaluation rubric. No GPU jobs were launched during finalization.
 
-The expanded dataset contains 347 examples (285 train, 29 validation, 33 test). A repeated offline dry run on the local prepared split planned 144 steps and 217,234 input tokens. The new training experiment will use dsa-tutor-v2.
+| Observation | Baseline | Fine-tuned |
+| --- | ---: | ---: |
+| Validation weighted score (29 pairs, /100) | 57.93 | 80.52 |
+| Held-out test weighted score (33 pairs, /100) | 62.88 | 85.61 |
+| Test generated tokens | 6,815 | 3,749 |
+| Test length terminations | 4/33 | 0/33 |
 
-![Observed training loss](docs/graphs/loss.svg)
-![Observed gradient norm](docs/graphs/grad_norm.svg)
+The split contains **285 training, 29 validation and 33 test examples**. Training completed **144 optimization steps**, processing **217,234 input tokens**; loss decreased from **2.239326 to 1.113878** (endpoint comparison, not a monotonic trajectory). On test, fine-tuning won **22** pairs, tied **6** and lost **5**. The mean paired score difference was **+22.73 points**. Generated tokens fell **44.99%**; this measures response length, not latency, billing or learner benefit.
 
-## Setup
+Checkpoint **dsa-tutor-v2** was saved and used for the completed fine-tuned evaluations. Successful fine-tuned inference supports checkpoint availability; a separate checkpoint-ready receipt is not present in the audited files. No remote checkpoint inspection was performed in finalization.
 
-Use Python 3.12.
+![Expanded training loss](docs/graphs/loss.svg)
+![Expanded gradient norm](docs/graphs/grad_norm.svg)
+![Validation and test scores](docs/graphs/evaluation_scores.svg)
+![Test criterion scores](docs/graphs/test_criteria.svg)
+![Token efficiency](docs/graphs/generated_tokens.svg)
+![Truncation](docs/graphs/truncation.svg)
+![Paired outcomes](docs/graphs/paired_outcomes.svg)
+
+See [validation criteria](docs/graphs/validation_criteria.svg), [aggregate numeric results](docs/experimental-results.json) and the [technical report](docs/technical-report.md) for methodology, history, evidence limits and reproduction commands.
+
+## Three separate experiments
+
+- **Pilot:** six optimization steps, loss 3.312910 to 1.074668; checkpoint dsa-tutor-v1 was previously reported by the owner as ready. Two initial baseline responses did not constitute a paired evaluation.
+- **Dataset preference calibration:** 15 upstream chosen/rejected validation pairs; one AI-assisted grading round gave 14 chosen wins and one tie (93.33% strict agreement), with a 47.67-point difference. This measures agreement with dataset preferences, not model improvement. See [calibration workflow](docs/preference-learning.md). No DPO experiment is claimed.
+- **Expanded model evaluation:** 144 completed steps, separate 29-pair validation and 33-pair held-out test comparisons reported above. These replace the earlier planned-only status.
+
+## Offline verification
+
+Use Python 3.12 and the pinned requirements. Credentials stay in the ignored `.env`; see `.env.example` for variable names.
 
 ```sh
 python -m venv .venv
 # Windows: .venv\Scripts\Activate.ps1
 # Linux/macOS: source .venv/bin/activate
 python -m pip install -r requirements.txt
+python -m compileall -q src
 python -m unittest discover -s tests -v
+python -m src.prepare_dataset
 ```
 
-Copy .env.example to .env and set LOOPER_PROJECT, LOOPER_MODEL (the exact supported model ID), and LOOPER_API_KEY. Keep secrets local. The SDK is pinned to 0.1.0b9.
-
-## Architecture
-
-Dataset preparation selects Classical Search & Planning examples, normalizes groups, deduplicates prompt/answer pairs, and splits by concept with seed 42. An audit rejects cross-split IDs, normalized concepts and normalized prompts. The Hugging Face revision is pinned to f5a0f024d3edc586b214914f2404c0bfe8ed9a70.
-
-The runner tokenizes Qwen chat messages locally, masks non-assistant loss tokens and batches by size and token budget. Looper executes training and sampling in a bounded session. Training records step loss and gradient norm; the checkpoint is exported and readiness awaited. Inference stores validated responses atomically with a provenance manifest and resumes missing IDs. Evaluation presents randomized pairs to a human grader and reports weighted and per-criterion scores, paired differences, wins/ties/losses, response tokens and truncation.
-
-## Reproduce locally
-
-Review the upstream dataset terms before using or redistributing its content. Downloaded examples and generated results are ignored by Git.
+With the existing private expanded artifacts available locally:
 
 ```sh
-python -m src.prepare_hf
-python -m src.experiment train --config configs/hf_experiment.json --data-dir data/prepared_hf --output results/train-v2.jsonl
-python -m src.experiment baseline --config configs/hf_experiment.json --data-dir data/prepared_hf --split validation --output results/v2/validation/baseline.jsonl
-python -m src.plot_results --training results/train.jsonl
+python -m src.final_results
+python -m src.evaluate score --results results/hf_validation/official --data-dir data/prepared_hf --split validation
+python -m src.evaluate score --results results/hf_test --data-dir data/prepared_hf --split test
 ```
 
-Dry runs may download tokenizer assets and make no Looper calls. The expanded config uses rank 16, learning rate 0.0001, two epochs, batches of four, 4096 tokens per step, 2048 maximum sequence length and 384 generated tokens.
+`src.final_results` audits split isolation, all response metadata and prompt/reference alignment; it cross-checks rubric aggregation with exact rational arithmetic. It converts validation opaque IDs and A/B assignments to the official evaluator format in a separate ignored directory, preserving every assigned grade by example and model. The original grading files remain intact. It publishes aggregate numbers and SVGs only. Public CI uses synthetic fixtures and committed aggregate data; it cannot reproduce private grading without the local records.
 
-## Approved GPU experiment
+## Method and interpretation
 
-Run these commands only once GPU availability and spend are approved. Use validation for development and freeze settings before held-out test evaluation.
+The dataset revision is `f5a0f024d3edc586b214914f2404c0bfe8ed9a70`. Concept-grouped splits use seed 42; normalized concept, prompt and ID overlaps are rejected. Preferred responses alone train assistant-only cross entropy. Rank 16 LoRA uses learning rate 0.0001, two epochs, batches of four, a 4096-token step budget and 2048 maximum sequence length. Inference uses temperature 0 and a 384-token cap. Each response receives 0/1/2 for correctness (30%), misconception identification (30%), hint quality (20%) and avoiding solution leakage (20%), scaled to 100.
 
-```sh
-python -m src.experiment train --config configs/hf_experiment.json --data-dir data/prepared_hf --checkpoint dsa-tutor-v2 --output results/train-v2.jsonl --execute
-python -m src.experiment baseline --config configs/hf_experiment.json --data-dir data/prepared_hf --split validation --output results/v2/validation/baseline.jsonl --execute
-python -m src.experiment finetuned --config configs/hf_experiment.json --data-dir data/prepared_hf --split validation --checkpoint dsa-tutor-v2 --output results/v2/validation/finetuned.jsonl --execute
-```
+Historical sampler allocations timed out after 900 seconds. December 29, 2026 reruns produced baseline and fine-tuned smoke outputs, completed expanded training, and complete validation/test outputs. The underlying timeout cause remains **unconfirmed**. See the report for evidence and the exact reproduction commit and commands. Reproduction commands that use `--execute` are historical workflow documentation; finalization runs only offline checks.
 
-Creation waits up to 900 seconds per attempt, twice by default, with the same creation key within one session. Adjust --gpu-timeout, --creation-attempts and --retry-delay if needed. A timeout may leave accepted work alive. Session closure schedules asynchronous retirement; check the portal before starting a new session after a failure. Never reuse an existing checkpoint name. Resume sampling with the exact same arguments and output path. Legacy outputs without a manifest require a fresh path. Training interruption requires a fresh experiment name/output; training resume is not implemented.
+Evaluation used **single AI-assisted grading**, with potential evaluator bias and no independent human evaluation. Samples are small; dataset provenance is uncertain; coverage is restricted to search/planning. Exact overlap checks cannot rule out semantic duplication or pretraining contamination. Validation was also used for preference calibration, so it is not an untouched independent assessment. There is no claim of statistical significance or measured learning outcomes. These descriptive rubric scores do not establish improved student learning or broad DSA competence.
 
-## Validation and held-out test evaluation
-
-First grade the validation outputs and finalize the configuration and checkpoint selection.
-
-```sh
-python -m src.evaluate blind --results results/v2/validation --data-dir data/prepared_hf --split validation
-# Grade both responses in the validation scores.csv.
-python -m src.evaluate score --results results/v2/validation --data-dir data/prepared_hf --split validation
-```
-
-After freezing the experiment, and only with GPU spend approval, generate final test responses in a separate directory.
-
-```sh
-python -m src.experiment baseline --config configs/hf_experiment.json --data-dir data/prepared_hf --split test --output results/v2/test/baseline.jsonl --execute
-python -m src.experiment finetuned --config configs/hf_experiment.json --data-dir data/prepared_hf --split test --checkpoint dsa-tutor-v2 --output results/v2/test/finetuned.jsonl --execute
-```
-
-
-```sh
-python -m src.evaluate blind --results results/v2/test --data-dir data/prepared_hf --split test
-# Grade both responses using scores.csv without opening blind_key.json.
-python -m src.evaluate score --results results/v2/test --data-dir data/prepared_hf --split test
-python -m src.plot_results --training results/train-v2.jsonl --comparison results/v2/test/comparison.json
-```
-
-Grade each criterion 0 (fail), 1 (partial), or 2 (strong). Correctness and misconception identification each carry 30%, useful hint and avoiding solution leakage each carry 20%. Scores are scaled to 0-100; positive paired differences favor fine-tuning. Truncation means the SDK reported length termination. Preserve the blind materials after grading.
-
-The [pinned dataset card](https://huggingface.co/datasets/NextGenInstitute/socraticDataset1680/blob/f5a0f024d3edc586b214914f2404c0bfe8ed9a70/README.md) describes curated English-language AI education preference pairs and lists Apache-2.0. It does not establish whether the examples came from real learners, how they were generated or reviewed, or the provenance of every code snippet. This implementation uses only preferred responses for supervised fine-tuning. The selected 347 examples concern AI search and planning (including graph search, A* and minimax). The other four AI curriculum domains are excluded. Coverage of arrays, hashing, sorting, trees, linked lists, dynamic programming and general interview DSA is not established. The exact leakage audit cannot rule out semantic duplicates or pretraining contamination. Six training steps cannot establish tutoring improvement.
-
-See [technical report](docs/technical-report.md) and [official SDK release](https://pypi.org/project/goaly-looper/0.1.0b9/).
-
-## Preference calibration
-
-On the preference-learning branch, run the offline 15-pair validation rubric calibration before considering preference optimization. The chosen/rejected texts are upstream dataset responses. The completed single AI-assisted blind grading round obtained 93.33% strict preference agreement (14 chosen wins, one tie), with a 47.67-point weighted score difference. These metrics concern upstream dataset response labels; baseline and fine-tuned model performance remain unmeasured. See [calibration workflow and DPO implementation plan](docs/preference-learning.md).
+All original local experiment files, checkpoints and credentials are preserved. Third-party examples, prompts, generated responses, blind keys and private session identifiers are excluded from this publication.

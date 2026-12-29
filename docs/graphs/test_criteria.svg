@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="472" viewBox="0 0 960 472" role="img" aria-labelledby="title desc">
+<title id="title">Test: per-criterion scores</title><desc id="desc">Single AI-assisted grading | n=33 | grades 0/1/2 scaled to 0–100</desc>
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="Arial,sans-serif" fill="#17263b" font-size="14">
+<text x="28" y="32" font-size="23" font-weight="bold">Test: per-criterion scores</text>
+<text x="28" y="57">Single AI-assisted grading | n=33 | grades 0/1/2 scaled to 0–100</text>
+<rect x="28" y="73" width="14" height="14" fill="#b76c35"/><text x="49" y="86">Baseline</text>
+<rect x="170" y="73" width="14" height="14" fill="#176e7e"/><text x="191" y="86">Fine-tuned</text>
+<path d="M230.0 104V418" stroke="#dbe3ec"/><text x="230.0" y="438" text-anchor="middle">0</text>
+<path d="M354.0 104V418" stroke="#dbe3ec"/><text x="354.0" y="438" text-anchor="middle">20</text>
+<path d="M478.0 104V418" stroke="#dbe3ec"/><text x="478.0" y="438" text-anchor="middle">40</text>
+<path d="M602.0 104V418" stroke="#dbe3ec"/><text x="602.0" y="438" text-anchor="middle">60</text>
+<path d="M726.0 104V418" stroke="#dbe3ec"/><text x="726.0" y="438" text-anchor="middle">80</text>
+<path d="M850.0 104V418" stroke="#dbe3ec"/><text x="850.0" y="438" text-anchor="middle">100</text>
+<text x="28" y="139">Correctness</text>
+<rect x="230" y="112" width="319.3939393939394" height="21" fill="#b76c35"/>
+<text x="556.3939393939394" y="128">51.52</text>
+<rect x="230" y="139" width="479.09090909090907" height="21" fill="#176e7e"/>
+<text x="716.090909090909" y="155">77.27</text>
+<text x="28" y="217">Misconception</text>
+<rect x="230" y="190" width="366.3636363636364" height="21" fill="#b76c35"/>
+<text x="603.3636363636364" y="206">59.09</text>
+<rect x="230" y="217" width="526.060606060606" height="21" fill="#176e7e"/>
+<text x="763.060606060606" y="233">84.85</text>
+<text x="28" y="295">Hint quality</text>
+<rect x="230" y="268" width="300.6060606060606" height="21" fill="#b76c35"/>
+<text x="537.6060606060606" y="284">48.48</text>
+<rect x="230" y="295" width="526.060606060606" height="21" fill="#176e7e"/>
+<text x="763.060606060606" y="311">84.85</text>
+<text x="28" y="373">No solution leakage</text>
+<rect x="230" y="346" width="620.0" height="21" fill="#b76c35"/>
+<text x="857.0" y="362">100.00</text>
+<rect x="230" y="373" width="620.0" height="21" fill="#176e7e"/>
+<text x="857.0" y="389">100.00</text>
+<text x="540" y="463" text-anchor="middle">Criterion score / 100</text></g></svg>

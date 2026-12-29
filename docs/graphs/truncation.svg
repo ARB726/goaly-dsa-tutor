@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="238" viewBox="0 0 960 238" role="img" aria-labelledby="title desc">
+<title id="title">Held-out test: truncation</title><desc id="desc">SDK length finish reason | baseline 4/33 (12.12%); fine-tuned 0/33 (0%)</desc>
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="Arial,sans-serif" fill="#17263b" font-size="14">
+<text x="28" y="32" font-size="23" font-weight="bold">Held-out test: truncation</text>
+<text x="28" y="57">SDK length finish reason | baseline 4/33 (12.12%); fine-tuned 0/33 (0%)</text>
+<rect x="28" y="73" width="14" height="14" fill="#b76c35"/><text x="49" y="86">Baseline</text>
+<rect x="170" y="73" width="14" height="14" fill="#176e7e"/><text x="191" y="86">Fine-tuned</text>
+<path d="M230.0 104V184" stroke="#dbe3ec"/><text x="230.0" y="204" text-anchor="middle">0</text>
+<path d="M354.0 104V184" stroke="#dbe3ec"/><text x="354.0" y="204" text-anchor="middle">1</text>
+<path d="M478.0 104V184" stroke="#dbe3ec"/><text x="478.0" y="204" text-anchor="middle">2</text>
+<path d="M602.0 104V184" stroke="#dbe3ec"/><text x="602.0" y="204" text-anchor="middle">3</text>
+<path d="M726.0 104V184" stroke="#dbe3ec"/><text x="726.0" y="204" text-anchor="middle">4</text>
+<path d="M850.0 104V184" stroke="#dbe3ec"/><text x="850.0" y="204" text-anchor="middle">5</text>
+<text x="28" y="139">Length termination</text>
+<rect x="230" y="112" width="496.0" height="21" fill="#b76c35"/>
+<text x="733.0" y="128">4.00</text>
+<rect x="230" y="139" width="0.0" height="21" fill="#176e7e"/>
+<text x="237.0" y="155">0.00</text>
+<text x="540" y="229" text-anchor="middle">Responses truncated / 33</text></g></svg>
